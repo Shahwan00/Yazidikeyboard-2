@@ -32,7 +32,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-37" "ndk;28.0.13004108"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "ndk;28.0.13004108"
 
       - name: Build installable debug APK
         run: |
