@@ -1206,4 +1206,13 @@
         android:imeSubtypeExtraValue="AsciiCapable,EnabledWhenDefaultIsNotAsciiCapable,EmojiCapable"
         android:isAsciiCapable="true"
     />
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_generic"
+        android:subtypeId="0x7a21d001"
+        android:imeSubtypeLocale="yez"
+        android:languageTag="yez"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:yezidi,EmojiCapable"
+        android:isAsciiCapable="false"
+    />
 </input-method>
