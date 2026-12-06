@@ -716,6 +716,14 @@ private object AppUpgrade {
                 }
             }
         }
+        if (oldVersion <= 4301) {
+            // Keep the keyboard clean by hiding secondary key hints and extra navigation shortcuts.
+            prefs.edit {
+                putBoolean(Settings.PREF_SHOW_HINTS, false)
+                putBoolean(Settings.PREF_SHOW_TLD_POPUP_KEYS, false)
+                putBoolean(Settings.PREF_SHOW_DPAD_KEY, false)
+            }
+        }
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
         prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }
