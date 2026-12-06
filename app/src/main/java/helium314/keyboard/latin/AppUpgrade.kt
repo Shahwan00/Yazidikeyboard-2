@@ -716,6 +716,22 @@ private object AppUpgrade {
                 }
             }
         }
+        if (oldVersion <= 4302) {
+            // Remove all installed language dictionaries and permanently disable dictionary-based features.
+            DictionaryInfoUtils.getCacheDirectories(context).forEach { directory ->
+                directory.listFiles()?.forEach { it.deleteRecursively() }
+            }
+            prefs.edit {
+                putBoolean(Settings.PREF_AUTO_CORRECTION, false)
+                putBoolean(Settings.PREF_SHOW_SUGGESTIONS, false)
+                putBoolean(Settings.PREF_KEY_USE_PERSONALIZED_DICTS, false)
+                putBoolean(Settings.PREF_BIGRAM_PREDICTIONS, false)
+                putBoolean(Settings.PREF_SPELLCHECK_SUGGEST, false)
+                putBoolean(Settings.PREF_ADD_TO_PERSONAL_DICTIONARY, false)
+                putBoolean(Settings.PREF_USE_CONTACTS, false)
+                putBoolean(Settings.PREF_USE_APPS, false)
+            }
+        }
         if (oldVersion <= 4301) {
             // Keep the keyboard clean by hiding secondary key hints and extra navigation shortcuts.
             prefs.edit {
