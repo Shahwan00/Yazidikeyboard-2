@@ -1,217 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Copyright (C) 2008 The Android Open Source Project
-    modified
-    SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
--->
-
-<!-- The attributes in this XML file provide configuration information -->
-<!-- for the Input Method Manager. -->
-
-<!-- TODO: use <lang>_keyboard icon instead of a common keyboard icon. -->
-<!-- "AsciiCapable" is kept in extra values, as per recommendation in Android documentation -->
-<!-- Note: SupportTouchPositionCorrection extra value is obsolete and maintained for backward
-     compatibility. -->
-<!-- If IME doesn't have an applicable subtype, the first subtype will be used as a default
-     subtype.-->
+<!-- Copyright (C) 2008 The Android Open Source Project.
+     Modified for Yazidi Keyboard2.
+     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only -->
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        android:settingsActivity="helium314.keyboard.settings.SettingsActivity"
-        android:isDefault="@bool/im_is_default"
-        android:supportsSwitchingToNextInputMethod="true"
-        android:supportsInlineSuggestions="true"
-        tools:targetApi="r">
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-        
-    
-     
-    <!-- This Hinglish keyboard is a preliminary layout.
-           This isn't based on the final specification.
-           Was disabled because there is no LM yet, and this layout does not offer anything different. -->
-    
-    
-    
-    
-    
-    <!-- Java uses the deprecated "in" code instead of the standard "id" code for Indonesian. -->
-    
-    
-    
-    
-    
-    <!-- Java uses the deprecated "iw" code instead of the standard "he" code for Hebrew. -->
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-	
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    <!-- TODO: This Sinhala keyboard is a preliminary layout.
-           This isn't based on the final specification. -->
-    <!-- si_LK is currently disabled due to lack of combination rules. -->
-    
-    
-    
-    
-    <!-- This Serbian Latin keyboard is a preliminary layout.
-           This isn't based on the final specification. -->
-    
-    
-    
-    
-    
-    <!-- TODO: Enabling/Disabling ta_LK subtype must be aligned with si_LK subtype. -->
-    <!-- ta_LK disabled alongside si_LK subtype due to lack of combination rules.
-    
-    !-->
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    <!-- This Uzbek keyboard is a preliminary layout.
-           This isn't based on the final specification. -->
-    
-    
-    
-    
-    
-    
-<subtype android:icon="@drawable/ic_ime_switcher"
-        android:label="@string/subtype_en_US"
-        android:subtypeId="0xc9194f98"
-        android:imeSubtypeLocale="en_US"
-        android:languageTag="en-US"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="TrySuppressingImeSwitcher,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
-        android:isAsciiCapable="true"
-        />
-    <subtype android:icon="@drawable/ic_ime_switcher"
-        android:label="@string/subtype_generic"
-        android:subtypeId="0x590dde40"
-        android:imeSubtypeLocale="ar"
-        android:languageTag="ar"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:arabic|SYMBOLS:symbols_arabic,NoShiftKey,SupportTouchPositionCorrection,EmojiCapable"
-        android:isAsciiCapable="false"
-    />
-    <subtype android:icon="@drawable/ic_ime_switcher"
-        android:label="@string/subtype_generic"
-        android:subtypeId="0x2e2cbe61"
-        android:imeSubtypeLocale="de"
-        android:languageTag="de"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:qwertz,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
-        android:isAsciiCapable="true"
-    />
-    <subtype android:icon="@drawable/ic_ime_switcher"
-        android:label="@string/subtype_generic"
-        android:subtypeId="0x3f9fd91e"
-        android:imeSubtypeLocale="nl"
-        android:languageTag="nl"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
-        android:isAsciiCapable="true"
-    />
-    <subtype android:icon="@drawable/ic_ime_switcher"
-        android:label="@string/subtype_generic"
-        android:subtypeId="0x4a3179de"
-        android:imeSubtypeLocale="tr"
-        android:languageTag="tr"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:turkish,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
-        android:isAsciiCapable="true"
-    />
+    xmlns:tools="http://schemas.android.com/tools"
+    android:settingsActivity="helium314.keyboard.settings.SettingsActivity"
+    android:isDefault="@bool/im_is_default"
+    android:supportsSwitchingToNextInputMethod="true"
+    android:supportsInlineSuggestions="true"
+    tools:targetApi="r">
+
+    <!-- Primary language: Yazidi. Emoji support is retained. -->
     <subtype android:icon="@drawable/ic_ime_switcher"
         android:label="@string/subtype_generic"
         android:subtypeId="0x7a21d001"
@@ -219,6 +18,50 @@
         android:languageTag="yez"
         android:imeSubtypeMode="keyboard"
         android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:yezidi,EmojiCapable"
-        android:isAsciiCapable="false"
-    />
+        android:isAsciiCapable="false" />
+
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_generic"
+        android:subtypeId="0x590dde40"
+        android:imeSubtypeLocale="ar"
+        android:languageTag="ar"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:arabic|SYMBOLS:symbols_arabic,NoShiftKey,SupportTouchPositionCorrection,EmojiCapable"
+        android:isAsciiCapable="false" />
+
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_en_US"
+        android:subtypeId="0xc9194f98"
+        android:imeSubtypeLocale="en_US"
+        android:languageTag="en-US"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="TrySuppressingImeSwitcher,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
+        android:isAsciiCapable="true" />
+
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_generic"
+        android:subtypeId="0x2e2cbe61"
+        android:imeSubtypeLocale="de"
+        android:languageTag="de"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:qwertz,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
+        android:isAsciiCapable="true" />
+
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_generic"
+        android:subtypeId="0x3f9fd91e"
+        android:imeSubtypeLocale="nl"
+        android:languageTag="nl"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
+        android:isAsciiCapable="true" />
+
+    <subtype android:icon="@drawable/ic_ime_switcher"
+        android:label="@string/subtype_generic"
+        android:subtypeId="0x4a3179de"
+        android:imeSubtypeLocale="tr"
+        android:languageTag="tr"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="KeyboardLayoutSet=MAIN:turkish,AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
+        android:isAsciiCapable="true" />
 </input-method>
