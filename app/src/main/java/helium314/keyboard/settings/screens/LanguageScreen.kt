@@ -18,7 +18,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,7 +32,6 @@ import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.common.LocaleUtils.localizedDisplayName
 import helium314.keyboard.latin.common.splitOnWhitespace
 import helium314.keyboard.latin.dictionary.DictionaryInfoUtils
-import helium314.keyboard.latin.dictionary.MissingDictionaryDialog
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.utils.Log
@@ -49,7 +47,6 @@ import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.latin.utils.previewDark
-import java.util.Locale
 
 @Composable
 fun LanguageScreen(
@@ -95,7 +92,6 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
             }
             .padding(vertical = 6.dp, horizontal = 16.dp)
     ) {
-        var showNoDictDialog by remember { mutableStateOf(false) }
         Column(modifier = Modifier.weight(1f)) {
             Text(subtype.displayName(), style = MaterialTheme.typography.bodyLarge)
             val description = if (SubtypeSettings.isAdditionalSubtype(subtype)) {
@@ -113,21 +109,11 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
         Switch(
             checked = isEnabled,
             onCheckedChange = {
-                if (it && !dictsAvailable(subtype.locale(), ctx))
-                    showNoDictDialog = true
                 if (it) SubtypeSettings.addEnabledSubtype(ctx.prefs(), subtype)
                 else SubtypeSettings.removeEnabledSubtype(ctx, subtype)
             }
         )
-        if (showNoDictDialog)
-            MissingDictionaryDialog({ showNoDictDialog = false }, subtype.locale())
     }
-}
-
-private fun dictsAvailable(locale: Locale, context: Context): Boolean {
-    if (locale.language == SubtypeLocaleUtils.NO_LANGUAGE) return true // incorrect, but we don't want to show the dialog for "no language"
-    val (dicts, hasInternal) = getUserAndInternalDictionaries(context, locale)
-    return hasInternal || dicts.isNotEmpty()
 }
 
 // sorting by display name is still slow, even with the cache... but probably good enough
