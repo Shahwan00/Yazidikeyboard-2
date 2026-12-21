@@ -5,6 +5,7 @@ import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.internal.KeySpecParser
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.PopupKeySpec
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyLabel.rtlLabel
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.PopupSet
 import helium314.keyboard.latin.common.Constants.Separators
@@ -28,17 +29,25 @@ fun createPopupKeysArray(popupSet: PopupSet<*>?, params: KeyboardParams, label: 
     val popupKeysDelegate = lazy { mutableSetOf<String>() }
     val popupKeys by popupKeysDelegate
     val types = if (params.mId.element.isAlphabet) params.mPopupKeyOrder else allPopupKeyTypes
+    val letterKey = isAlphabetLetterKey(params, label)
     types.forEach { type ->
         when (type) {
             POPUP_KEYS_NUMBER -> popupSet?.numberLabel?.let { popupKeys.add(it) }
             POPUP_KEYS_LAYOUT -> popupSet?.getPopupKeyLabels(params)?.let { popupKeys.addAll(it) }
-            POPUP_KEYS_SYMBOLS -> popupSet?.symbol?.let { popupKeys.add(it) }
+            POPUP_KEYS_SYMBOLS -> popupSet?.symbol?.takeUnless { letterKey }?.let { popupKeys.add(it) }
             POPUP_KEYS_LANGUAGE -> params.mLocaleKeyboardInfos.getPopupKeys(label)?.let { popupKeys.addAll(it) }
             POPUP_KEYS_LANGUAGE_PRIORITY -> params.mLocaleKeyboardInfos.getPriorityPopupKeys(label)?.let { popupKeys.addAll(it) }
         }
     }
     if (!popupKeysDelegate.isInitialized() || popupKeys.isEmpty())
         return null
+    if (letterKey) {
+        // Do not mix currency, punctuation or other printable symbols with alphabet variants.
+        // Keep real letters, combining marks, number shortcuts and intentional functional keys.
+        popupKeys.removeAll { !isLetterPopupAllowed(it, params) }
+        if (popupKeys.none { !isPopupDirective(it) })
+            return null
+    }
     val fco = popupKeys.firstOrNull { it.startsWith(Key.POPUP_KEYS_FIXED_COLUMN_ORDER) }
     if (fco != null && fco.substringAfter(Key.POPUP_KEYS_FIXED_COLUMN_ORDER).toIntOrNull() != popupKeys.size - 1) {
         val fcoExpected = popupKeys.size - popupKeys.count { it.startsWith("!") && it.endsWith("!") } - 1
@@ -76,18 +85,69 @@ fun getHintIcon(popupSet: PopupSet<*>?, params: KeyboardParams, label: String): 
     KeySpecParser.getIconName(getHintText(popupSet, params, label))
 
 private fun getHintText(popupSet: PopupSet<*>?, params: KeyboardParams, label: String): String? {
-    var hintLabel: String? = null
+    val letterKey = isAlphabetLetterKey(params, label)
+    fun allowed(spec: String) = !letterKey || isLetterPopupAllowed(spec, params)
     for (type in params.mPopupKeyHintOrder) {
-        when (type) {
-            POPUP_KEYS_NUMBER -> popupSet?.numberLabel?.let { hintLabel = it }
-            POPUP_KEYS_LAYOUT -> popupSet?.getPopupKeyLabels(params)?.let { hintLabel = it.firstOrNull() }
-            POPUP_KEYS_SYMBOLS -> popupSet?.symbol?.let { hintLabel = it }
-            POPUP_KEYS_LANGUAGE -> params.mLocaleKeyboardInfos.getPopupKeys(label)?.let { hintLabel = it.firstOrNull() }
-            POPUP_KEYS_LANGUAGE_PRIORITY -> params.mLocaleKeyboardInfos.getPriorityPopupKeys(label)?.let { hintLabel = it.firstOrNull() }
+        val hintLabel = when (type) {
+            POPUP_KEYS_NUMBER -> popupSet?.numberLabel?.takeIf(::allowed)
+            POPUP_KEYS_LAYOUT -> popupSet?.getPopupKeyLabels(params)?.firstOrNull(::allowed)
+            POPUP_KEYS_SYMBOLS -> if (letterKey) null else popupSet?.symbol
+            POPUP_KEYS_LANGUAGE -> params.mLocaleKeyboardInfos.getPopupKeys(label)?.firstOrNull(::allowed)
+            POPUP_KEYS_LANGUAGE_PRIORITY -> params.mLocaleKeyboardInfos.getPriorityPopupKeys(label)?.firstOrNull(::allowed)
+            else -> null
         }
         if (hintLabel != null) return hintLabel
     }
     return null
+}
+
+private fun isAlphabetLetterKey(params: KeyboardParams, label: String): Boolean {
+    if (!params.mId.element.isAlphabet || label.isEmpty()) return false
+    val text = KeySpecParser.getLabel(label) ?: return false
+    var i = 0
+    while (i < text.length) {
+        val codePoint = text.codePointAt(i)
+        if (Character.isLetter(codePoint) || codePoint in 0x10E80..0x10EA9) return true
+        i += Character.charCount(codePoint)
+    }
+    return false
+}
+
+private fun isPopupDirective(spec: String): Boolean =
+    spec.startsWith(Key.POPUP_KEYS_FIXED_COLUMN_ORDER) ||
+        spec.startsWith(Key.POPUP_KEYS_AUTO_COLUMN_ORDER) ||
+        spec == Key.POPUP_KEYS_HAS_LABELS || spec == "!needsDividers!" || spec == "!noPanelAutoPopupKey!"
+
+private fun isPrintableSymbol(codePoint: Int): Boolean = when (Character.getType(codePoint)) {
+    Character.CONNECTOR_PUNCTUATION.toInt(),
+    Character.DASH_PUNCTUATION.toInt(),
+    Character.START_PUNCTUATION.toInt(),
+    Character.END_PUNCTUATION.toInt(),
+    Character.INITIAL_QUOTE_PUNCTUATION.toInt(),
+    Character.FINAL_QUOTE_PUNCTUATION.toInt(),
+    Character.OTHER_PUNCTUATION.toInt(),
+    Character.MATH_SYMBOL.toInt(),
+    Character.CURRENCY_SYMBOL.toInt(),
+    Character.MODIFIER_SYMBOL.toInt(),
+    Character.OTHER_SYMBOL.toInt() -> true
+    else -> false
+}
+
+private fun isLetterPopupAllowed(spec: String, params: KeyboardParams): Boolean {
+    if (spec.isEmpty()) return false
+    if (isPopupDirective(spec)) return true
+    val transformed = transformLabel(spec, params)
+    val code = KeySpecParser.getCode(transformed)
+    if (code != KeyCode.MULTIPLE_CODE_POINTS)
+        return code < 0 || !isPrintableSymbol(code)
+    val text = KeySpecParser.getOutputText(transformed, code) ?: return true
+    var i = 0
+    while (i < text.length) {
+        val codePoint = text.codePointAt(i)
+        if (isPrintableSymbol(codePoint)) return false
+        i += Character.charCount(codePoint)
+    }
+    return true
 }
 
 private fun transformLabel(label: String, params: KeyboardParams): String =

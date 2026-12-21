@@ -19,10 +19,14 @@ import helium314.keyboard.keyboard.internal.UniqueKeysCache
 import helium314.keyboard.keyboard.internal.keyboard_parser.LayoutParser
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.SimplePopups
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.RichInputMethodSubtype
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
+import helium314.keyboard.latin.utils.POPUP_KEYS_NUMBER
+import helium314.keyboard.latin.utils.createPopupKeysArray
+import helium314.keyboard.latin.utils.getHintLabel
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -517,16 +521,38 @@ f""", // no newline at the end
         assertEquals(null, keys[2].mPopupKeys?.first()?.mLabel)
         assertEquals("undo", keys[2].mPopupKeys?.first()?.mIconName)
         assertEquals(KeyCode.UNDO, keys[2].mPopupKeys?.first()?.mCode)
-        assertEquals("$", keys[3].mPopupKeys?.first()?.mLabel)
-        assertEquals('$'.code, keys[3].mPopupKeys?.first()?.mCode)
-        assertEquals("£", keys[4].mPopupKeys?.first()?.mLabel)
-        assertEquals('£'.code, keys[4].mPopupKeys?.first()?.mCode)
+        assertEquals(null, keys[3].mPopupKeys)
+        assertEquals(null, keys[4].mPopupKeys)
         assertEquals("blah", keys[5].mPopupKeys?.first()?.mLabel)
         assertEquals(KeyCode.MULTIPLE_CODE_POINTS, keys[5].mPopupKeys?.first()?.mCode)
         assertEquals("tab_key", keys[6].mIconName)
         assertEquals(KeyCode.TAB, keys[6].mCode)
         assertEquals("⌚", keys[6].mPopupKeys?.first()?.mLabel)
         assertEquals(KeyCode.TIMESTAMP, keys[6].mPopupKeys?.first()?.mCode)
+    }
+
+    @Test fun alphabetPopupsHideSymbolsAcrossScripts() {
+        val popups = SimplePopups(listOf("$$$", "@", "ئ", "ى", "َ")).apply {
+            symbol = "µ"
+            numberLabel = "٣"
+        }
+        params.mPopupKeyOrder.add("symbols")
+        params.mPopupKeyOrder.add(POPUP_KEYS_NUMBER)
+        for (letter in listOf("ص", "a", "𐺀")) {
+            assertEquals(
+                listOf("ئ", "ى", "َ", "٣"),
+                createPopupKeysArray(popups, params, letter)?.toList()
+            )
+            assertEquals("ئ", getHintLabel(popups, params, letter))
+        }
+    }
+
+    @Test fun symbolLayoutKeepsSymbolPopups() {
+        params.mId = KeyboardLayoutSet.getFakeKeyboardId(KeyboardElement.SYMBOLS)
+        val popups = SimplePopups(listOf("$$$", "@"))
+        val actual = createPopupKeysArray(popups, params, "a")?.toList().orEmpty()
+        assertTrue("$" in actual)
+        assertTrue("@" in actual)
     }
 
     @Test fun keyRepeatPopup() {
