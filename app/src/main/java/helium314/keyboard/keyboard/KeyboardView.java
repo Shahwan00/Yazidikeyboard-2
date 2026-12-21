@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.keyboard.emoji.EmojiPageKeyboardView;
 import helium314.keyboard.keyboard.internal.KeyDrawParams;
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes;
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.common.ColorType;
@@ -525,7 +526,12 @@ public class KeyboardView extends View {
             float adjustmentY = isFunctionalKeyAndRoundedStyle
                                       ? iconSize * 0.5f
                                       : params.mHintLabelVerticalAdjustment * iconSize;
-            hintIcon.setColorFilter(key.selectHintTextColor(params), PorterDuff.Mode.MULTIPLY);
+            // Keep the full colors of the Yazidi flag, including in popup hints.
+            if (isYazidiFlagDrawable(keyboard, hintIcon)) {
+                hintIcon.clearColorFilter();
+            } else {
+                hintIcon.setColorFilter(key.selectHintTextColor(params), PorterDuff.Mode.MULTIPLY);
+            }
             drawIcon(canvas, hintIcon, (int)hintX, (int)(hintBaseline + adjustmentY), iconSize, iconSize);
         } else if (key.getPopupKeys() != null && ! key.hasNoPanelAutoPopupKey()
                         && (key.hasActionKeyBackground() || key.getBackgroundType() == Key.BACKGROUND_TYPE_FUNCTIONAL)) {
@@ -635,7 +641,18 @@ public class KeyboardView extends View {
         freeOffscreenBuffer();
     }
 
+    private static boolean isYazidiFlagDrawable(Keyboard keyboard, Drawable icon) {
+        return keyboard != null
+                && Integer.valueOf(R.drawable.yazidi_flag_key).equals(
+                        keyboard.mIconsSet.getIconIds().get(KeyboardIconsSet.NAME_LANGUAGE_SWITCH_KEY))
+                && icon == keyboard.mIconsSet.getIconDrawable(KeyboardIconsSet.NAME_LANGUAGE_SWITCH_KEY);
+    }
+
     private void setKeyIconColor(Key key, Drawable icon, Keyboard keyboard) {
+        if (isYazidiFlagDrawable(keyboard, icon)) {
+            icon.clearColorFilter();
+            return;
+        }
         if (key.hasActionKeyBackground()) {
             mColors.setColor(icon, ColorType.ACTION_KEY_ICON);
         } else if (key.isShift() && keyboard != null) {
