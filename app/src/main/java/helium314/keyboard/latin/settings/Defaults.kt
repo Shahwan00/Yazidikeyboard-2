@@ -168,8 +168,9 @@ object Defaults {
     const val PREF_ADD_TO_PERSONAL_DICTIONARY = false
     @JvmField
     val PREF_NAVBAR_COLOR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-    const val PREF_ENABLED_SUBTYPES = ""
-    const val PREF_SELECTED_SUBTYPE = ""
+    // Start new installations with the built-in Ezidi layout selected and enabled.
+    const val PREF_ENABLED_SUBTYPES = "yez${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:yezidi"
+    const val PREF_SELECTED_SUBTYPE = PREF_ENABLED_SUBTYPES
     const val PREF_URL_DETECTION = false
     const val PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG = false
     const val PREF_TOOLBAR_MODE = "EXPANDABLE"

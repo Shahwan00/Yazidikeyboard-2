@@ -45,6 +45,7 @@
     <string name="gesture_space_aware">عبارة الإيماءة</string>
     <string name="gesture_space_aware_summary">"إدخال مسافات خلال الإيماءات من خلال تمرير مفتاح المسافة"</string>
     <string name="subtype_en_GB">"الإنجليزية (المملكة المتحدة)"</string>
+    <string name="subtype_ezidi">إيزيدي</string>
     <string name="subtype_en_US">"الإنجليزية (الولايات المتحدة)"</string>
     <string name="subtype_es_US">"الإسبانية (الأميركية)"</string>
     <string name="subtype_hi_Latn">"هنجليزية"</string>

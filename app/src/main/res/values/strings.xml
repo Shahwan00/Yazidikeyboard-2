@@ -439,6 +439,7 @@
     <string name="subtype_en_GB">English (UK)</string>
     <!-- Description for English (US) keyboard subtype
          (US) should be an abbreviation of United States. -->
+    <string name="subtype_ezidi">Ezidi</string>
     <string name="subtype_en_US">English (US)</string>
     <!-- Description for Spanish (US) keyboard subtype
          (US) should be an abbreviation of United States. -->
