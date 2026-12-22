@@ -1,0 +1,44 @@
+name: Yazidi Keyboard2 iOS
+"on":
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/yazidi-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: Build simulator and embedded keyboard
+        run: |
+          xcodebuild -project ios/YazidiKeyboard2.xcodeproj -scheme YazidiKeyboard2 -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build-sim CODE_SIGNING_ALLOWED=NO build
+          test -d ios/build-sim/Build/Products/Debug-iphonesimulator/YazidiKeyboard2.app/PlugIns/YazidiKeyboardExtension.appex
+      - name: Build unsigned iPhone and iPad app
+        run: |
+          xcodebuild -project ios/YazidiKeyboard2.xcodeproj -scheme YazidiKeyboard2 -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build-device CODE_SIGNING_ALLOWED=NO build
+          test -d ios/build-device/Build/Products/Release-iphoneos/YazidiKeyboard2.app/PlugIns/YazidiKeyboardExtension.appex
+          mkdir -p dist/Payload
+          cp -R ios/build-device/Build/Products/Release-iphoneos/YazidiKeyboard2.app dist/Payload/
+          cd dist
+          zip -qr YazidiKeyboard2-unsigned.ipa Payload
+          rm -rf Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YazidiKeyboard2-iOS-unsigned
+          path: dist/YazidiKeyboard2-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YazidiKeyboard2-iOS-Simulator
+          path: ios/build-sim/Build/Products/Debug-iphonesimulator/YazidiKeyboard2.app
+          if-no-files-found: error
