@@ -13,7 +13,7 @@ internal class LearnedWordCompletions(private val capacity: Int = 256) {
 
     @Synchronized
     fun remember(locale: Locale, word: String) {
-        if (capacity <= 0 || !isLearnableWord(word)) return
+        if (capacity <= 0 || !isLearnableWord(word) || !isSuggestionAllowed(locale, word)) return
         val entry = locale to word
         entries.remove(entry)
         entries.add(entry)
@@ -52,6 +52,27 @@ internal class LearnedWordCompletions(private val capacity: Int = 256) {
         // Unicode data predates the addition of the script.
         fun isYezidiLetter(cp: Int): Boolean =
             cp in 0x10E80..0x10EA9 || cp in 0x10EB0..0x10EB1
+
+        /** Arabic keyboard predictions should not mix in words written entirely in another script.
+         * Leave emoji, digits, punctuation, and Arabic-containing words alone, and do not
+         * restrict what the user can actually type or what other keyboard languages suggest. */
+        fun isSuggestionAllowed(locale: Locale, word: String): Boolean {
+            if (locale.language != "ar") return true
+            var hasLetter = false
+            var offset = 0
+            while (offset < word.length) {
+                val cp = Character.codePointAt(word, offset)
+                if (Character.isLetter(cp) || isYezidiLetter(cp)) {
+                    hasLetter = true
+                    if (cp in 0x0600..0x06FF || cp in 0x0750..0x077F ||
+                        cp in 0x0870..0x08FF || cp in 0xFB50..0xFDFF ||
+                        cp in 0xFE70..0xFEFF || cp in 0x10EC0..0x10EFF)
+                        return true
+                }
+                offset += Character.charCount(cp)
+            }
+            return !hasLetter
+        }
 
         fun isLearnableWord(word: String): Boolean {
             var offset = 0
