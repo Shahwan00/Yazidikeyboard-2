@@ -94,6 +94,8 @@ public final class InputLogic {
     private final SuggestionStripViewAccessor mSuggestionStripViewAccessor;
 
     @NonNull private final InputLogicHandler mInputLogicHandler;
+    // Updated on the IME thread; the dictionary worker checks it before starting a lookup.
+    private volatile long mTypingSuggestionGeneration;
 
     // TODO : make all these fields private as soon as possible.
     // Current space state of the input method. This can be any of the above constants.
@@ -234,6 +236,7 @@ public final class InputLogic {
      * @return the complete transaction object
      */
     public InputTransaction onTextInput(SettingsValues settingsValues, Event event, CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
+        invalidateTypingSuggestions();
         String rawText = event.getTextToCommit().toString();
         InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
                 SystemClock.uptimeMillis(), mSpaceState,
@@ -283,6 +286,7 @@ public final class InputLogic {
     // interface
     public InputTransaction onPickSuggestionManually(SettingsValues settingsValues, SuggestedWordInfo suggestionInfo,
             CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
+        invalidateTypingSuggestions();
         if (isInlineEmojiSearchAction()) {
             deleteTextReplacedByEmoji();
         }
@@ -397,6 +401,7 @@ public final class InputLogic {
             return expectCursorMove;
         }
 
+        invalidateTypingSuggestions();
         // if all text is gone, we treat it like onStartInput
         if (GestureDataGatheringKt.useBackgroundGathering && newSelStart == 0 && newSelEnd == 0 && !mConnection.hasTextAfterCursor())
             BackgroundGatheringCache.saveOrClear(mLatinIME);
@@ -477,6 +482,7 @@ public final class InputLogic {
      */
     public InputTransaction onCodeInput(SettingsValues settingsValues, @NonNull Event event,
             CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
+        invalidateTypingSuggestions();
         mJustRevertedACommit = false;
 
         if (GestureDataGatheringKt.useBackgroundGathering && mConnection.hasSelection())
@@ -527,6 +533,7 @@ public final class InputLogic {
     }
 
     public void onStartBatchInput(SettingsValues settingsValues, KeyboardSwitcher keyboardSwitcher, LatinIME.UIHandler handler) {
+        invalidateTypingSuggestions();
         mInputLogicHandler.onStartBatchInput();
         handler.showGesturePreviewAndSetSuggestions(SuggestedWords.getEmptyBatchInstance(), false);
         handler.cancelUpdateSuggestionStrip();
@@ -1702,7 +1709,63 @@ public final class InputLogic {
         );
     }
 
+    private void invalidateTypingSuggestions() {
+        ++mTypingSuggestionGeneration;
+        mInputLogicHandler.cancelTypingSuggestions();
+    }
+
+    /**
+     * Ordinary typing with auto-correction off does not need to wait for the dictionary.
+     * Snapshot editor state on the IME thread, then discard results superseded by later input.
+     * Keep the original synchronous path for automatic corrections and special input modes.
+     */
+    public void updateSuggestionStrip(SettingsValues settingsValues, InputStyle inputStyle) {
+        if (inputStyle != InputStyle.TYPING || settingsValues.mAutoCorrectEnabled
+                || !settingsValues.needsToLookupSuggestions() || !mWordComposer.isComposingWord()
+                || mWordComposer.isBatchMode() || mInputLogicHandler.isInBatchInput()
+                || isInlineEmojiSearchAction() || settingsValues.mInputAttributes.mApplicationSpecifiedCompletionOn) {
+            performUpdateSuggestionStripSync(settingsValues, inputStyle);
+            return;
+        }
+        final Keyboard keyboard = KeyboardSwitcher.getInstance().getKeyboard();
+        if (keyboard == null) {
+            performUpdateSuggestionStripSync(settingsValues, inputStyle);
+            return;
+        }
+        invalidateTypingSuggestions();
+        final long generation = mTypingSuggestionGeneration;
+        final WordComposer composer = mWordComposer.copyForAsyncSuggestions();
+        composer.adviseCapitalizedModeBeforeFetchingSuggestions(
+                getActualCapsMode(settingsValues, KeyboardSwitcher.getInstance().getKeyboardCapsMode()));
+        final String typedWord = composer.getTypedWord();
+        final TextAtCursor textAtCursor = mConnection.getTextAtCursor();
+        final NgramContext context = getNgramContextFromNthPreviousWordForSuggestion(
+                settingsValues.mSpacingAndPunctuations, 2);
+        final Suggest suggest = mSuggest;
+        mInputLogicHandler.getTypingSuggestions(() -> {
+            if (generation != mTypingSuggestionGeneration) return;
+            final SuggestedWords result;
+            try {
+                result = suggest.getSuggestedWords(composer, textAtCursor, context, keyboard,
+                        settingsValues.mSettingsValuesForSuggestion, false,
+                        inputStyle, SuggestedWords.NOT_A_SEQUENCE_NUMBER);
+            } catch (Exception e) {
+                Log.e(TAG, "Error fetching asynchronous typing suggestions", e);
+                return;
+            }
+            mLatinIME.mHandler.post(() -> {
+                if (generation != mTypingSuggestionGeneration
+                        || Settings.getValues() != settingsValues || mSuggest != suggest
+                        || !typedWord.equals(mWordComposer.getTypedWord())
+                        || !mWordComposer.isComposingWord() || isInlineEmojiSearchAction()
+                        || !mLatinIME.isInputViewShown()) return;
+                mSuggestionStripViewAccessor.setSuggestions(result);
+            });
+        });
+    }
+
     public void performUpdateSuggestionStripSync(SettingsValues settingsValues, InputStyle inputStyle) {
+        invalidateTypingSuggestions();
         long startTimeMillis = 0;
         if (DebugFlags.DEBUG_ENABLED) {
             startTimeMillis = SystemClock.elapsedRealtime();
@@ -1770,6 +1833,7 @@ public final class InputLogic {
      * @param settingsValues the current values of the settings.
      */
     public void restartSuggestionsOnWordTouchedByCursor(SettingsValues settingsValues) {
+        invalidateTypingSuggestions();
         // HACK: We may want to special-case some apps that exhibit bad behavior in case of
         // recorrection. This is a temporary, stopgap measure that will be removed later.
         // TODO: remove this.
@@ -2127,6 +2191,7 @@ public final class InputLogic {
      * @param alsoResetLastComposedWord whether to also reset the last composed word.
      */
     private void resetComposingState(final boolean alsoResetLastComposedWord) {
+        invalidateTypingSuggestions();
         mWordComposer.reset();
         if (alsoResetLastComposedWord) {
             mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD;
