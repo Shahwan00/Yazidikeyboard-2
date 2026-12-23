@@ -210,6 +210,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
                 ) {
                     // Create a new dictionary.
                     subDict = createSubDict(subDictType, context, locale, null, dictNamePrefix) ?: continue
+                    // Remove the specifically unwanted word from existing learned history
+                    // when each language dictionary is first opened. This is asynchronous;
+                    // other learned words and external dictionaries are not touched.
+                    if (subDictType == Dictionary.TYPE_USER_HISTORY) {
+                        listOf("Bshie", "bshie", "BSHIE").forEach(subDict::removeUnigramEntryDynamically)
+                    }
                 } else {
                     // Reuse the existing dictionary.
                     subDict = oldDictGroupForLocale.getSubDict(subDictType) ?: continue
@@ -287,6 +293,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         suggestion: String, wasAutoCapitalized: Boolean, ngramContext: NgramContext,
         timeStampInSeconds: Long, blockPotentiallyOffensive: Boolean
     ) {
+        if (LearnedWordCompletions.isBlockedSuggestion(suggestion)) return
         val words = suggestion.splitOnWhitespace().dropLastWhile { it.isEmpty() }
 
         if (wasAutoCapitalized && !ngramContext.isBeginningOfSentenceContext)
