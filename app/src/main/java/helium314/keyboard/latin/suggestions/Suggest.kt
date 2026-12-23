@@ -226,6 +226,13 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // the setting "Auto-correction" is "off": we still suggest, but we don't auto-correct.
         val hasAutoCorrection: Boolean
         if (!isCorrectionEnabled
+            // A learned prefix completion is a suggestion, not an automatic word replacement.
+            || (firstSuggestionInContainer?.let {
+                it.isKindOf(SuggestedWordInfo.KIND_COMPLETION) &&
+                    it.sourceDict.mDictType == Dictionary.TYPE_USER_HISTORY &&
+                    it.word.length > consideredWord.length &&
+                    it.word.startsWith(consideredWord, ignoreCase = true)
+            } == true)
             || !allowsToBeAutoCorrected // If the word does not allow to be auto-corrected, then we don't auto-correct.
             || !wordComposer.isComposingWord // If we are doing prediction, then we never auto-correct of course
             || suggestionResults.isEmpty() // If we don't have suggestion results, we can't evaluate the first suggestion for auto-correction
