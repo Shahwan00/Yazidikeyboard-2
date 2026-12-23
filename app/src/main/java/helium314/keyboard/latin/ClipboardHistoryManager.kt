@@ -196,6 +196,8 @@ class ClipboardHistoryManager(
         val timeStamp = ClipboardManagerCompat.getClipTimestamp(clipData)
         if (System.currentTimeMillis() - timeStamp > RECENT_TIME_MILLIS) return null
         val content = clipItem.coerceToText(latinIME)
+        // Do not surface the blocked word as a clipboard suggestion; manual paste remains available.
+        if (hasText && content != null && LearnedWordCompletions.isBlockedSuggestion(content)) return null
 
         // create the view
         val binding = ClipboardSuggestionBinding.inflate(LayoutInflater.from(latinIME), parent, false)
