@@ -26,6 +26,7 @@ class InputLogicHandler implements Handler.Callback {
     private boolean mInBatchInput; // synchronized using {@link #mLock}.
 
     private static final int MSG_GET_SUGGESTED_WORDS = 1;
+    private static final int MSG_GET_TYPING_SUGGESTIONS = 2;
 
     public InputLogicHandler(final LatinIME.UIHandler latinIMEHandler, final InputLogic inputLogic) {
         final HandlerThread handlerThread = new HandlerThread(
@@ -47,7 +48,7 @@ class InputLogicHandler implements Handler.Callback {
     // Called on the Non-UI handler thread by the Handler code.
     @Override
     public boolean handleMessage(final Message msg) {
-        if (msg.what == MSG_GET_SUGGESTED_WORDS)
+        if (msg.what == MSG_GET_SUGGESTED_WORDS || msg.what == MSG_GET_TYPING_SUGGESTIONS)
             ((Runnable)msg.obj).run();
         return true;
     }
@@ -156,6 +157,16 @@ class InputLogicHandler implements Handler.Callback {
     public void updateTailBatchInput(final InputPointers batchPointers,
             final int sequenceNumber) {
         updateBatchInput(batchPointers, sequenceNumber, true);
+    }
+
+    // Only the latest queued typing request is useful. Leave gesture/correction jobs alone.
+    public void getTypingSuggestions(final Runnable callback) {
+        cancelTypingSuggestions();
+        mNonUIThreadHandler.obtainMessage(MSG_GET_TYPING_SUGGESTIONS, callback).sendToTarget();
+    }
+
+    public void cancelTypingSuggestions() {
+        mNonUIThreadHandler.removeMessages(MSG_GET_TYPING_SUGGESTIONS);
     }
 
     public void getSuggestedWords(final Runnable callback) {
