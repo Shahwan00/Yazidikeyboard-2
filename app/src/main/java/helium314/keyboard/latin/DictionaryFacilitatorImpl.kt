@@ -78,6 +78,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
      * todo: ideally the native library would allow reverting recent additions
      */
     private val wordsWaitingForHistory = hashMapOf<String, Job>()
+    private val recentHistoryCompletions = LearnedWordCompletions()
     private val unlearnDuration = 25.seconds
 
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -130,6 +131,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         listener: DictionaryInitializationListener?
     ) {
         Log.i(TAG, "resetDictionaries, force reloading main dictionary: $forceReloadMainDictionary")
+        if (!usePersonalizedDicts) recentHistoryCompletions.clear()
 
         val locales = getUsedLocales(newLocale, context)
 
@@ -253,6 +255,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     override fun closeDictionaries() {
+        recentHistoryCompletions.clear()
         onFinishInput() // the dictionaries will save updates to file
         val dictionaryGroupsToClose: List<DictionaryGroup>
         synchronized(this) {
@@ -305,6 +308,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             val currentWord = words[i]
             val wasCurrentWordAutoCapitalized = (i == 0) && wasAutoCapitalized
             val dictGroup = findDictGroupForAddingWord(currentWord, wasCurrentWordAutoCapitalized, ngramContextForCurrentWord.isBeginningOfSentenceContext)
+                // If no dictionary recognizes a manually entered word, keep it with the selected language.
+                ?: (if (LearnedWordCompletions.isLearnableWord(currentWord)) dictionaryGroups.firstOrNull() else null)
                 ?: continue
             // add to history for preferred dictionary group, to avoid mixing languages in history
             addWordToUserHistory(
@@ -396,15 +401,18 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         val mainFreq = dictionaryGroup.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) ?: Dictionary.NOT_A_PROBABILITY
         if (mainFreq == 0 && blockPotentiallyOffensive)
             return
+        val learnableWord = LearnedWordCompletions.isLearnableWord(word)
         val wordToUse = determineWordToUse(
             word,
             wasAutoCapitalized || ngramContext.isBeginningOfSentenceContext,
             dictionaryGroup
-        ) ?: return
+        ) ?: (if (learnableWord) word else return)
 
-        // We demote unrecognized words (frequency <= 0) by specifying them as "invalid".
-        // We don't add words with 0-frequency (assuming they would be profanity etc.).
-        val isValid = mainFreq > 0
+        // Suggest an explicitly committed word immediately, even while the normal
+        // history write is delayed. Unknown letter-only words (including Ezidi,
+        // which may not have a main dictionary) should be useful after one use.
+        if (learnableWord) recentHistoryCompletions.remember(dictionaryGroup.locale, wordToUse)
+        val isValid = mainFreq > 0 || (mainFreq < 0 && learnableWord)
 
         var addJob: Job? = null
         addJob = scope.launch(Dispatchers.IO) {
@@ -421,7 +429,10 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             UserHistoryDictionary.addToDictionary(userHistoryDictionary, ngramContext, wordToUse, isValid, timeStampInSeconds)
         }
         // we use the original word, because that's the one that is "unlearned" when the user corrects the word
-        synchronized(wordsWaitingForHistory) { wordsWaitingForHistory[word] = addJob }
+        synchronized(wordsWaitingForHistory) {
+            // Keep at most one pending write per word; this also lets disabling learning cancel it.
+            wordsWaitingForHistory.put(word, addJob)?.cancel()
+        }
     }
 
     private fun addToPersonalDictionaryIfInvalidButInHistory(word: String) {
@@ -494,6 +505,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
     override fun unlearnFromUserHistory(word: String, ngramContext: NgramContext,
                     timeStampInSeconds: Long, event: DictionaryFacilitator.UnlearnEvent) {
+        recentHistoryCompletions.forget(word)
         val job = synchronized(wordsWaitingForHistory) { wordsWaitingForHistory.remove(word) } ?: return
         job.cancel()
     }
@@ -528,6 +540,31 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         }
 
         includeAtLeastTwoWordSuggestions(suggestionResults, suggestionsArray, composedData.mTypedWord)
+
+        // Offer exact-prefix completions on the very next word, without waiting
+        // for the asynchronous binary history dictionary to write the first word.
+        if (inputStyle == InputStyle.TYPING && !composedData.mIsBatchMode) {
+            val sv = Settings.getValues()
+            if (!sv.mSuggestionsEnabled || !sv.mUsePersonalizedDicts || sv.mIncognitoModeEnabled)
+                return suggestionResults
+            val group = dictionaryGroups[0]
+            val history = group.getSubDict(Dictionary.TYPE_USER_HISTORY)
+            if (history != null) {
+                recentHistoryCompletions.complete(group.locale, composedData.mTypedWord)
+                    .filterNot { word ->
+                        isBlacklisted(word) ||
+                            (sv.mBlockPotentiallyOffensive && group.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) == 0)
+                    }
+                    .forEachIndexed { index, word ->
+                        suggestionResults.removeAll { it.word == word }
+                        suggestionResults.add(
+                            SuggestedWordInfo(word, "", SuggestedWordInfo.MAX_SCORE - index - 1,
+                                SuggestedWordInfo.KIND_COMPLETION, history,
+                                SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+                        )
+                    }
+            }
+        }
 
         return suggestionResults
     }
@@ -595,12 +632,20 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     private fun isBlacklisted(word: String): Boolean = dictionaryGroups.any { it.isBlacklisted(word) }
 
     override fun removeWord(word: String) {
+        recentHistoryCompletions.forget(word)
+        val pending = synchronized(wordsWaitingForHistory) { wordsWaitingForHistory.remove(word) }
+        pending?.cancel()
         for (dictionaryGroup in dictionaryGroups) {
             dictionaryGroup.removeWord(word)
         }
     }
 
     override fun clearUserHistoryDictionary(context: Context) {
+        recentHistoryCompletions.clear()
+        synchronized(wordsWaitingForHistory) {
+            wordsWaitingForHistory.values.forEach { it.cancel() }
+            wordsWaitingForHistory.clear()
+        }
         for (dictionaryGroup in dictionaryGroups) {
             dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY)?.clear()
         }
