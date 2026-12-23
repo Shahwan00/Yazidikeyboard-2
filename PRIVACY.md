@@ -1,12 +1,12 @@
 # Ezidi Keyboard — Android Privacy Policy
 
-**Last updated: December 22, 2026**
+**Last updated: December 23, 2026**
 
 Ezidi Keyboard is an open-source Android keyboard maintained by Shahwan00, based on HeliBoard and the Android Open Source Project. This notice describes the Android application `com.shahwan00.yazidikeyboard2`.
 
 ## Local processing and optional features
 
-- The keyboard processes input to provide typing, editing and optional word suggestions. Learned words and personal dictionaries may be stored locally when learning is enabled. The incognito setting can disable learning.
+- The keyboard processes input to provide typing, editing and optional word suggestions. Learned words and personal dictionaries may be stored locally when learning is enabled. Word suggestions and personalized learning are enabled by default in version 4.3-beta6; they can be turned off in the app settings. The keyboard offers matching previously typed words using local memory and the existing user-history dictionary. Learning is disabled in incognito mode and password fields.
 - If enabled, clipboard history may store copied text and, according to the selected settings, other clipboard items on the device. Users can manage the history and its retention options.
 - The contacts permission can be used for contact-name suggestions if granted and enabled. You can revoke it in Android Settings.
 - The keyboard requests vibration, boot notification and user dictionary permissions for their corresponding keyboard functions.
@@ -34,13 +34,13 @@ Do not post sensitive typed content, clipboard contents or personal information 
 
 # سياسة خصوصية إيزيدي كيبورد للأندرويد
 
-**آخر تحديث: 22 ديسمبر 2026**
+**آخر تحديث: 23 ديسمبر 2026**
 
 إيزيدي كيبورد تطبيق مفتوح المصدر للأندرويد، مبني على HeliBoard ومشروع أندرويد مفتوح المصدر. تنطبق السياسة على الحزمة `com.shahwan00.yazidikeyboard2`.
 
 ## معالجة البيانات
 
-- تتم معالجة النص المدخل لتوفير الكتابة والتحرير واقتراح الكلمات عند تفعيلها. يمكن حفظ الكلمات المتعلَّمة والقواميس الشخصية محلياً. يمكن إيقاف تعلم الكلمات من إعدادات التطبيق.
+- تتم معالجة النص المدخل لتوفير الكتابة والتحرير واقتراح الكلمات عند تفعيلها. يمكن حفظ الكلمات المتعلَّمة والقواميس الشخصية محلياً. اقتراح الكلمات والتعلّم الشخصي مفعّلان افتراضياً في الإصدار 4.3-beta6 ويمكن إيقافهما من إعدادات التطبيق. تُقترح الكلمات المكتوبة سابقاً باستخدام الذاكرة المحلية وقاموس سجل الكلمات. يتوقف التعلّم في الوضع الخفي وفي حقول كلمات المرور.
 - عند تفعيل سجل الحافظة، قد يحفظ النصوص المنسوخة وعناصر أخرى محلياً بحسب إعدادات المستخدم.
 - يمكن استخدام إذن جهات الاتصال لاقتراح الأسماء عند منح الإذن وتفعيل الميزة. يمكنك إلغاء الإذن من إعدادات أندرويد.
 - لا يطلب التطبيق إذن الإنترنت في ملف تعريف أندرويد، ولا يرسل ضغطات المفاتيح مباشرة إلى خادم. قد تُحفظ بيانات مؤهلة ضمن نسخ أندرويد الاحتياطية إذا كانت مفعلة. وتخضع الروابط الخارجية والتصدير والمشاركة اليدوية لسياسات التطبيقات الأخرى المستخدمة.
