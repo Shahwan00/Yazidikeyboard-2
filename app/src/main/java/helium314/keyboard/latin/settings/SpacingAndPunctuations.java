@@ -94,7 +94,12 @@ public final class SpacingAndPunctuations {
     }
 
     public boolean isWordCodePoint(final int code) {
-        return Character.isLetter(code) || isWordConnector(code) || Character.COMBINING_SPACING_MARK == Character.getType(code);
+        return Character.isLetter(code) || isWordConnector(code)
+                || Character.COMBINING_SPACING_MARK == Character.getType(code)
+                // Keep Ezidi composing and learned-word suggestions working on older Android.
+                || (code >= 0x10E80 && code <= 0x10EA9)
+                || (code >= 0x10EB0 && code <= 0x10EB1)
+                || code == 0x10EAB || code == 0x10EAC;
     }
 
     public boolean isUsuallyPrecededBySpace(final int code) {
