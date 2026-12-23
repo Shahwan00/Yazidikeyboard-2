@@ -47,6 +47,22 @@ class LearnedWordCompletionsTest {
         assertEquals(listOf("help", "hero"), history.complete(en, "he"))
     }
 
+    @Test fun arabicSuggestionsStayInArabic() {
+        val history = LearnedWordCompletions()
+        assertFalse(LearnedWordCompletions.isSuggestionAllowed(ar, "Bshie"))
+        assertFalse(LearnedWordCompletions.isSuggestionAllowed(ar, "hello"))
+        assertFalse(LearnedWordCompletions.isSuggestionAllowed(ar, "𐺩𐺏𐺨𐺋𐺨"))
+        assertTrue(LearnedWordCompletions.isSuggestionAllowed(ar, "نجحنا"))
+        assertTrue(LearnedWordCompletions.isSuggestionAllowed(ar, "😊"))
+        assertTrue(LearnedWordCompletions.isSuggestionAllowed(ar, "123"))
+        assertTrue(LearnedWordCompletions.isSuggestionAllowed(en, "Bshie"))
+        assertTrue(LearnedWordCompletions.isSuggestionAllowed(ezidi, "𐺩𐺏𐺨𐺋𐺨"))
+        history.remember(ar, "Bshie")
+        assertTrue(history.complete(ar, "B").isEmpty())
+        history.remember(ar, "نجحنا")
+        assertEquals(listOf("نجحنا"), history.complete(ar, "ن"))
+    }
+
     @Test fun forgetAndClear() {
         val history = LearnedWordCompletions()
         history.remember(en, "hello")
