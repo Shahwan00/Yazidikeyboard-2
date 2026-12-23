@@ -397,6 +397,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         timeStampInSeconds: Int, blockPotentiallyOffensive: Boolean
     ) {
         val userHistoryDictionary = dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY) ?: return
+        if (!LearnedWordCompletions.isSuggestionAllowed(dictionaryGroup.locale, word)) return
 
         val mainFreq = dictionaryGroup.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) ?: Dictionary.NOT_A_PROBABILITY
         if (mainFreq == 0 && blockPotentiallyOffensive)
@@ -523,12 +524,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         for (i in 1..dictionaryGroups.lastIndex) {
             scope.launch {
                 suggestionsArray[i] = getSuggestions(composedData, ngramContext, settingsValuesForSuggestion, sessionId,
-                    proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[i])
+                    proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[i], keyboard.mId.locale)
                 waitForOtherDicts?.countDown()
             }
         }
         suggestionsArray[0] = getSuggestions(composedData, ngramContext, settingsValuesForSuggestion, sessionId,
-            proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[0])
+            proximityInfoHandle, weightOfLangModelVsSpatialModel, dictionaryGroups[0], keyboard.mId.locale)
         val suggestionResults = SuggestionResults(
             SuggestedWords.MAX_SUGGESTIONS, ngramContext, false
         )
@@ -552,7 +553,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             if (history != null) {
                 recentHistoryCompletions.complete(group.locale, composedData.mTypedWord)
                     .filterNot { word ->
-                        isBlacklisted(word) ||
+                        !LearnedWordCompletions.isSuggestionAllowed(keyboard.mId.locale, word) ||
+                            isBlacklisted(word) ||
                             (sv.mBlockPotentiallyOffensive && group.getDict(Dictionary.TYPE_MAIN)?.getFrequency(word) == 0)
                     }
                     .forEachIndexed { index, word ->
@@ -572,7 +574,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     private fun getSuggestions(
         composedData: ComposedData, ngramContext: NgramContext,
         settingsValuesForSuggestion: SettingsValuesForSuggestion, sessionId: Int,
-        proximityInfoHandle: Long, weightOfLangModelVsSpatialModel: FloatArray, dictGroup: DictionaryGroup
+        proximityInfoHandle: Long, weightOfLangModelVsSpatialModel: FloatArray, dictGroup: DictionaryGroup,
+        keyboardLocale: Locale
     ): List<SuggestedWordInfo> {
         val suggestions = ArrayList<SuggestedWordInfo>()
         val weightForLocale = dictGroup.getWeightForLocale(dictionaryGroups, composedData.mIsBatchMode)
@@ -591,7 +594,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
             for (info in dictionarySuggestions) {
                 val word = info.word
-                if (isBlacklisted(word) || SupportedEmojis.isUnsupported(word)) // don't add blacklisted words and unsupported emojis
+                if (!LearnedWordCompletions.isSuggestionAllowed(keyboardLocale, word) ||
+                    isBlacklisted(word) || SupportedEmojis.isUnsupported(word)) // skip wrong-script, blacklisted, and unsupported words
                     continue
                 if (checkForGarbage
                     // consider the user might use custom main dictionary containing shortcuts
