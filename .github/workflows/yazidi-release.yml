@@ -32,7 +32,7 @@ jobs:
       - name: Test learned word completions
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:testRunTestsUnitTest --tests 'helium314.keyboard.latin.LearnedWordCompletionsTest'
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'helium314.keyboard.latin.LearnedWordCompletionsTest'
       - name: Build non-debug release
         run: |
           chmod +x gradlew
