@@ -1,4 +1,0 @@
-emoji_en
-emoji_fr
-emoji_ru
-emoji_uk
