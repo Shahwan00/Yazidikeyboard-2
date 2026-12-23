@@ -1270,6 +1270,7 @@ public class LatinIME extends InputMethodService implements
 
     // This method must run on the UI Thread.
     private void showGesturePreviewAndSetSuggestions(@NonNull SuggestedWords suggestedWords, boolean dismissGestureFloatingPreviewText) {
+        suggestedWords = suggestedWords.withoutBlockedSuggestions();
         setSuggestions(suggestedWords);
         MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null)
@@ -1281,6 +1282,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     private void setSuggestedWords(SuggestedWords suggestedWords) {
+        suggestedWords = suggestedWords.withoutBlockedSuggestions();
         SettingsValues currentSettingsValues = mSettings.getCurrent();
         mInputLogic.setSuggestedWords(suggestedWords);
         // TODO: Modify this when we support suggestions with hard keyboard
@@ -1309,7 +1311,8 @@ public class LatinIME extends InputMethodService implements
     }
 
     @Override
-    public void setSuggestions(final SuggestedWords suggestedWords) {
+    public void setSuggestions(SuggestedWords suggestedWords) {
+        suggestedWords = suggestedWords.withoutBlockedSuggestions();
         if (suggestedWords.isEmpty()) {
             // avoids showing clipboard suggestion when starting gesture typing
             // should be fine, as there will be another suggestion in a few ms
