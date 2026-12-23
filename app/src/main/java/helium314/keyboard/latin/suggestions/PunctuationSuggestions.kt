@@ -8,6 +8,7 @@ package helium314.keyboard.latin.suggestions
 import helium314.keyboard.keyboard.internal.KeySpecParser
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.InputStyle
+import helium314.keyboard.latin.LearnedWordCompletions
 import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.dictionary.Dictionary
 
@@ -61,7 +62,10 @@ class PunctuationSuggestions private constructor(punctuationsList: List<Suggeste
          */
         @JvmStatic
         fun newPunctuationSuggestions(punctuationSpecs: Array<String>) =
-            PunctuationSuggestions(punctuationSpecs.map { newHardCodedWordInfo(it) })
+            PunctuationSuggestions(punctuationSpecs.filterNot { spec ->
+                LearnedWordCompletions.isBlockedSuggestion(spec) ||
+                    KeySpecParser.getLabel(spec)?.let { LearnedWordCompletions.isBlockedSuggestion(it) } == true
+            }.map { newHardCodedWordInfo(it) })
 
         private fun newHardCodedWordInfo(keySpec: String) = SuggestedWordInfo(
             keySpec, "",
