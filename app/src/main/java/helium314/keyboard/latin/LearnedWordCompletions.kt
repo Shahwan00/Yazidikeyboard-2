@@ -29,7 +29,7 @@ internal class LearnedWordCompletions(private val capacity: Int = 256) {
         if (prefix.isEmpty() || limit <= 0) return emptyList()
         return entries.toList().asReversed().asSequence()
             .filter { (language, word) ->
-                language == locale && word.length > prefix.length && word.startsWith(prefix, ignoreCase = true)
+                language == locale && isSuggestionAllowed(locale, word) && word.length > prefix.length && word.startsWith(prefix, ignoreCase = true)
             }
             .map { it.second }
             .distinctBy { it.lowercase(locale) }
@@ -56,7 +56,12 @@ internal class LearnedWordCompletions(private val capacity: Int = 256) {
         /** Arabic keyboard predictions should not mix in words written entirely in another script.
          * Leave emoji, digits, punctuation, and Arabic-containing words alone, and do not
          * restrict what the user can actually type or what other keyboard languages suggest. */
+        /** Explicitly excluded from automatic suggestions in every language. */
+        fun isBlockedSuggestion(word: CharSequence): Boolean =
+            word.toString().trim().equals("Bshie", ignoreCase = true)
+
         fun isSuggestionAllowed(locale: Locale, word: String): Boolean {
+            if (isBlockedSuggestion(word)) return false
             if (locale.language != "ar") return true
             var hasLetter = false
             var offset = 0
