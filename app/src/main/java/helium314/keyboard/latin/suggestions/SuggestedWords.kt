@@ -7,6 +7,7 @@ package helium314.keyboard.latin.suggestions
 
 import android.view.inputmethod.CompletionInfo
 import helium314.keyboard.latin.InputStyle
+import helium314.keyboard.latin.LearnedWordCompletions
 import helium314.keyboard.latin.define.DebugFlags
 
 open class SuggestedWords(
@@ -29,6 +30,23 @@ open class SuggestedWords(
     override val size = suggestedWordInfoList.size
 
     val wordCountToShow get() = if (isPrediction) size else size - 1 // typed word
+
+    /** Final safeguard for resumed, cached, native and app-provided suggestions.
+     * Always preserve the user's actual typed word so manual entry still works. */
+    fun withoutBlockedSuggestions(): SuggestedWords {
+        if (this is PunctuationSuggestions) return this // filtered at creation to preserve key specs
+        fun blocked(info: SuggestedWordInfo): Boolean =
+            LearnedWordCompletions.isBlockedSuggestion(info.word) &&
+                !(info.kind == SuggestedWordInfo.KIND_TYPED && info.word == typedWordInfo?.word)
+
+        if (suggestedWordInfoList.none(::blocked)) return this
+        val filtered = suggestedWordInfoList.filterNot(::blocked)
+        val keepAutoCorrection = willAutoCorrect &&
+                suggestedWordInfoList.getOrNull(INDEX_OF_AUTO_CORRECTION) != null &&
+                filtered.getOrNull(INDEX_OF_AUTO_CORRECTION) == suggestedWordInfoList.getOrNull(INDEX_OF_AUTO_CORRECTION)
+        return SuggestedWords(filtered, rawSuggestions?.filterNot(::blocked), typedWordInfo,
+            typedWordValid, keepAutoCorrection, isObsoleteSuggestions, inputStyle, sequenceNumber)
+    }
 
     /**
      * Get suggested word at `index`.
