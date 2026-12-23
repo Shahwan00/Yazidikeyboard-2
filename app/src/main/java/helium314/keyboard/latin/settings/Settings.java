@@ -86,6 +86,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_CENTER_SUGGESTION_TEXT_TO_ENTER = "center_suggestion_text_to_enter";
     public static final String PREF_SHOW_SUGGESTIONS = "show_suggestions";
     public static final String PREF_ALWAYS_SHOW_SUGGESTIONS = "always_show_suggestions";
+    private static final String PREF_EZIDI_SUGGESTION_DISPLAY_DEFAULTS_APPLIED = "ezidi_suggestion_display_defaults_applied";
     public static final String PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = "always_show_suggestions_except_web_text";
     public static final String PREF_KEY_USE_PERSONALIZED_DICTS = "use_personalized_dicts";
     public static final String PREF_KEY_USE_DOUBLE_SPACE_PERIOD = "use_double_space_period";
@@ -253,6 +254,20 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     private void onCreate(final Context context) {
         mContext = context;
         mPrefs = KtxKt.prefs(context);
+        // Apply the new default display settings once, including upgrades from older releases.
+        // Do not change personalized learning or incognito preferences: a user's privacy opt-out
+        // must be respected. The display settings remain user-adjustable after this migration.
+        if (!mPrefs.getBoolean(PREF_EZIDI_SUGGESTION_DISPLAY_DEFAULTS_APPLIED, false)) {
+            final SharedPreferences.Editor editor = mPrefs.edit()
+                    .putBoolean(PREF_SHOW_SUGGESTIONS, true)
+                    .putBoolean(PREF_ALWAYS_SHOW_SUGGESTIONS, true)
+                    .putBoolean(PREF_EZIDI_SUGGESTION_DISPLAY_DEFAULTS_APPLIED, true);
+            final String toolbarMode = mPrefs.getString(PREF_TOOLBAR_MODE, Defaults.PREF_TOOLBAR_MODE);
+            if ("HIDDEN".equals(toolbarMode) || "TOOLBAR_KEYS".equals(toolbarMode)) {
+                editor.putString(PREF_TOOLBAR_MODE, Defaults.PREF_TOOLBAR_MODE);
+            }
+            editor.apply();
+        }
         mPrefs.registerOnSharedPreferenceChangeListener(this);
     }
 
