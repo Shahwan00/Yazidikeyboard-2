@@ -4,7 +4,7 @@ package helium314.keyboard.settings.screens
 import android.content.Context
 import android.os.Build
 import android.view.inputmethod.InputMethodSubtype
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,7 +34,6 @@ import helium314.keyboard.latin.common.LocaleUtils.localizedDisplayName
 import helium314.keyboard.latin.common.splitOnWhitespace
 import helium314.keyboard.latin.dictionary.DictionaryInfoUtils
 import helium314.keyboard.latin.settings.Defaults
-import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
@@ -43,7 +43,6 @@ import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SearchScreen
 import helium314.keyboard.settings.SettingsActivity
-import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.latin.utils.previewDark
@@ -60,16 +59,7 @@ fun LanguageScreen(
     val enabledSubtypes = SubtypeSettings.getEnabledSubtypes()
     SearchScreen(
         onClickBack = onClickBack,
-        title = {
-            Column {
-                Text(stringResource(R.string.language_and_layouts_title))
-                Text(stringResource(
-                    R.string.text_tap_languages),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
+        title = { Text(stringResource(R.string.language_and_layouts_title)) },
         filteredItems = { term ->
             sortedSubtypes.filter { subtype ->
                 subtype.displayName().replace("(", "")
@@ -87,9 +77,10 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                SettingsDestination.navigateTo(SettingsDestination.Subtype + subtype.toSettingsSubtype().toPref())
-            }
+            .toggleable(value = isEnabled, role = Role.Switch, onValueChange = { enabled ->
+                if (enabled) SubtypeSettings.addEnabledSubtype(ctx.prefs(), subtype)
+                else SubtypeSettings.removeEnabledSubtype(ctx, subtype)
+            })
             .padding(vertical = 6.dp, horizontal = 16.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -108,10 +99,7 @@ private fun SubtypeRow(subtype: InputMethodSubtype, isEnabled: Boolean) {
         }
         Switch(
             checked = isEnabled,
-            onCheckedChange = {
-                if (it) SubtypeSettings.addEnabledSubtype(ctx.prefs(), subtype)
-                else SubtypeSettings.removeEnabledSubtype(ctx, subtype)
-            }
+            onCheckedChange = null
         )
     }
 }
