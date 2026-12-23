@@ -80,14 +80,27 @@ public final class WordComposer {
     }
 
     @SuppressWarnings("CopyConstructorMissesField")
+    public WordComposer copyForAsyncSuggestions() {
+        return new WordComposer(this, true);
+    }
+
     private WordComposer(WordComposer other) {
+        this(other, false);
+    }
+
+    private WordComposer(WordComposer other, boolean copyPointers) {
         mEvents = null;
-        mInputPointers = other.mInputPointers; // ideally we would have an actual copy, but for current use it should be ok
+        if (copyPointers) {
+            mInputPointers = new InputPointers(MAX_WORD_LENGTH);
+            mInputPointers.copy(other.mInputPointers);
+        } else {
+            mInputPointers = other.mInputPointers;
+        }
         mAutoCorrection = other.mAutoCorrection;
         mIsResumed = other.mIsResumed;
         mIsBatchMode = other.mIsBatchMode;
         mRejectedBatchModeSuggestion = other.mRejectedBatchModeSuggestion;
-        mTypedWordCache = other.mTypedWordCache;
+        mTypedWordCache = copyPointers ? other.mTypedWordCache.toString() : other.mTypedWordCache;
         mCapsCount = other.mCapsCount;
         mDigitsCount = other.mDigitsCount;
         mCapitalizedMode = other.mCapitalizedMode;
